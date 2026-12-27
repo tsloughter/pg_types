@@ -68,11 +68,13 @@ type_spec() ->
 
 %%
 
-decode_range(Flags, Bin, BaseTypeInfo=#type_info{module=Mod, typlen=Len}) ->
+decode_range(Flags, Bin, BaseTypeInfo=#type_info{module=Mod}) ->
     {LowerBound, Rest} = case 0 =/= Flags band ?RANGE_LB_INF of
                              true -> {unbound, Bin};
                              _ ->
-                                 <<Len:?int32, From:Len/binary, More/binary>> = Bin,
+                                 %% the length is read from the bound itself, it only
+                                 %% equals the type's typlen for fixed length types
+                                 <<LowerLen:?int32, From:LowerLen/binary, More/binary>> = Bin,
                                  {Mod:decode(From, BaseTypeInfo), More}
                          end,
     UpperBound = case 0 =/= Flags band ?RANGE_UB_INF of
